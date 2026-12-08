@@ -2384,12 +2384,12 @@ async function run() {
     await clean(page);
   });
 
-  await test('site: a file that never arrives: no engine greys the buttons out, no data keeps eleven tricks', async () => {
+  await test('site: a file that never arrives: no engine greys the buttons out, no data keeps the tricks', async () => {
     let page = await sitePage('/?lang=en', { block: /\/src\/engine\.js/ });
     await sleep(400);
     assert.equal(await page.evaluate(() => typeof window.__duck), 'undefined');
     const dead = await page.evaluate(() => [...document.querySelectorAll('.feat .row button')].map((b) => [b.id || b.textContent.trim(), b.disabled]));
-    assert.equal(dead.length, 11);
+    assert.equal(dead.length, 12);
     assert.deepEqual(dead.filter((b) => b[1] !== (b[0] !== 'beatBtn')), [], 'all greyed out but the beat');
     assert.deepEqual([await text(page, '#streak'), await page.evaluate(() => document.querySelectorAll('#family .kid').length)], ['', 0], 'no counter without her');
     assert.equal(await shown(page, '.shelf, .tune'), 0, 'and no empty shelves');
@@ -2557,7 +2557,7 @@ async function run() {
       .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < 0 || r.right > innerWidth); })
       .map((e) => e.textContent.trim().slice(0, 24)), reach);
     assert.deepEqual(out, []);
-    assert.equal(await shown(page, '.feat .row button'), 11, 'with the groups open, every button is on the page');
+    assert.equal(await shown(page, '.feat .row button'), 12, 'with the groups open, every button is on the page');
     // the birds fit the narrow sky
     const sky = await page.evaluate(() => { const r = document.querySelector('[data-cursor-duck-sky]').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
     assert.ok(sky[0] <= 220 && sky[1] <= 150, 'a small layer: ' + sky);
