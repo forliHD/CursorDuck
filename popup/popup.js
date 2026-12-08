@@ -127,6 +127,13 @@
       var t = MSG(el.getAttribute('data-i18n'));
       if (t) el.textContent = t;
     });
+    // The site is bilingual; German users land on /de/ (the address follows the language on screen)
+    var uiLang = '';
+    try { uiLang = (chrome.i18n && chrome.i18n.getUILanguage && chrome.i18n.getUILanguage()) || ''; } catch (e) { /* preview */ }
+    var base = /^de/i.test(uiLang) ? 'https://cursorduck.com/de/' : 'https://cursorduck.com/';
+    var ls = document.getElementById('linkSite'), lp = document.getElementById('linkPond');
+    if (ls) ls.href = base;
+    if (lp) lp.href = base + '#pond';
     document.querySelectorAll('[data-i18n-title]').forEach(function (el) {
       var t = MSG(el.getAttribute('data-i18n-title'));
       if (t) el.title = t;

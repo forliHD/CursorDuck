@@ -962,6 +962,17 @@ async function run() {
     return p;
   }
 
+  await test('popup: footer links open the site and the wishing pond in a new tab', async () => {
+    const p = await popupPage({ local: { gifts: { last: 'x', total: 5, counts: { pebble: 3 } }, stats: { pets: 0, pecks: 0 } } });
+    const links = await p.evaluate(() => ['linkSite', 'linkPond'].map((id) => {
+      const a = document.getElementById(id);
+      return { href: a.href, target: a.target, rel: a.rel, text: a.textContent };
+    }));
+    assert.ok(/^https:\/\/cursorduck\.com\/(de\/)?$/.test(links[0].href), links[0].href);
+    assert.ok(/^https:\/\/cursorduck\.com\/(de\/)?#pond$/.test(links[1].href), links[1].href);
+    for (const l of links) { assert.equal(l.target, '_blank'); assert.ok(l.rel.includes('noopener')); assert.ok(l.text.length > 0); }
+  });
+
   await test('popup: shelf shows what she brought, the rest stays a mystery', async () => {
     const p = await popupPage({ local: { gifts: { last: 'x', total: 5, lastKind: 'coin', counts: { pebble: 3, shell: 1, coin: 1 } }, stats: { pets: 0, pecks: 0 } } });
     const info = await p.evaluate(() => ({

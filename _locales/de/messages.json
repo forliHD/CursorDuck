@@ -35,6 +35,8 @@
   "statsPets": { "message": "Streicheleinheiten" },
   "statsPecks": { "message": "Pickser" },
   "statsFish": { "message": "Fische" },
+  "linkSite": { "message": "cursorduck.com" },
+  "linkPond": { "message": "Wunschteich" },
   "hintShortcuts": { "message": "Alt+Shift+D: an/aus · Alt+Shift+N: nächstes Modell" },
   "trick_quack": { "message": "Quaken" },
   "trick_flap": { "message": "Flattern" },

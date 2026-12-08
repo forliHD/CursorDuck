@@ -615,5 +615,15 @@ test('wiring: the day, the brood and the gift go through one queue', () => {
   for (const call of ['DuckModels.countDay(', 'DuckModels.growBrood(', 'DuckModels.isNewDay(', 'DuckModels.rollGift(']) assert.ok(bg.includes(call), call);
 });
 
+test('popup: the footer links go to the site and the wishing pond, no tracking, no new permission', () => {
+  const html = read('popup', 'popup.html');
+  const m = JSON.parse(read('manifest.json'));
+  assert.ok(/id="linkSite" href="https:\/\/cursorduck\.com\/" target="_blank" rel="noopener"/.test(html));
+  assert.ok(/id="linkPond" href="https:\/\/cursorduck\.com\/#pond" target="_blank" rel="noopener"/.test(html));
+  assert.ok(!/cursorduck\.com[^"]*\?/.test(html), 'no query parameters');
+  assert.deepEqual(m.permissions.slice().sort(), ['activeTab', 'storage']);
+  for (const k of ['linkSite', 'linkPond']) assert.ok(en[k] && de[k], k);
+});
+
 console.log(`\nunit: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
