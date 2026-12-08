@@ -408,6 +408,17 @@
   // ── Family: the ducklings at the stage they have grown to ───
   var broodCache = null;
   function stageName(S) { return MSG('stage_' + S.id) || S.name; }
+  // A name is saved into the stored brood as it is then, so a day counted in another tab
+  // in the meantime is not overwritten with old ages.
+  function nameHandler(slot, input) {
+    return function () {
+      var v = DuckModels.cleanName(input.value);
+      input.value = v;
+      chrome.storage.local.get({ brood: null }, function (o) {
+        chrome.storage.local.set({ brood: DuckModels.nameDuckling(o.brood, slot, v) });
+      });
+    };
+  }
   function renderFamily() {
     var wrap = document.getElementById('brood');
     if (!wrap || !cfg || !broodCache) return;
@@ -431,7 +442,15 @@
       next.textContent = left === 1 ? (MSG('broodNextOne') || 'noch 1 Tag')
         : (MSG('broodNextMany') || 'noch {n} Tage').replace('{n}', left);
       d.title = stageName(S) + ' → ' + then + ': ' + next.textContent;
-      d.appendChild(c); d.appendChild(name); d.appendChild(next);
+      var nm = document.createElement('input');
+      nm.type = 'text'; nm.className = 'nm'; nm.maxLength = DuckModels.nameMax;
+      nm.autocomplete = 'off'; nm.spellcheck = false;
+      nm.placeholder = MSG('broodNamePh') || 'Name …';
+      nm.value = broodCache.names[i] || '';
+      nm.setAttribute('aria-label', (MSG('broodNameLabel') || 'Name des Kükens {n}').replace('{n}', i + 1));
+      nm.setAttribute('data-slot', String(i));
+      nm.onchange = nameHandler(i, nm);
+      d.appendChild(c); d.appendChild(nm); d.appendChild(name); d.appendChild(next);
       wrap.appendChild(d);
     }
     var cnt = document.getElementById('broodCount');
@@ -780,7 +799,12 @@
   loadLocal();
   if (chrome.storage.onChanged) {
     chrome.storage.onChanged.addListener(function (changes, area) {
-      if (area === 'local' && (changes.days || changes.brood || changes.gifts)) loadLocal();
+      if (area === 'local' && (changes.days || changes.brood || changes.gifts)) {
+        // not while somebody is typing a name: the page would take the field away
+        var ae = document.activeElement;
+        if (ae && ae.className === 'nm' && !changes.days && !changes.gifts) return;
+        loadLocal();
+      }
     });
   }
 

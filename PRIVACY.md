@@ -2,7 +2,7 @@
 
 # Privacy Policy — Cursor Duck
 
-*Last updated: 13 November 2026*
+*Last updated: 8 December 2026*
 
 **English** · [Deutsch ↓](#deutsch)
 
@@ -37,7 +37,9 @@ Only your settings and harmless play counters, locally in your browser profile
 - the selected duck model, size, speed, number of ducklings, playfulness,
   opacity, effect and sound settings,
 - the list of sites on which you have paused the duck,
-- the duck's name, if you gave her one,
+- the duck's name, if you gave her one, and the names of the ducklings, if you
+  gave them any (up to 14 characters each; a name goes with the duckling when she
+  grows up and flies off),
 - counters such as pettings or caught fish,
 - the days you have spent with the duck: the date and time the last one was
   counted, how many in a row, your record and the total,
@@ -80,7 +82,7 @@ noted in the store listing.
 
 # Datenschutzerklärung — Cursor Duck
 
-*Stand: 13. November 2026*
+*Stand: 8. Dezember 2026*
 
 [↑ English](#english) · **Deutsch**
 
@@ -116,7 +118,9 @@ Browserprofil (`storage.sync` / `storage.local`):
 - gewähltes Entenmodell, Größe, Tempo, Küken-Anzahl, Verspieltheit,
   Sichtbarkeit, Effekt- und Ton-Einstellungen,
 - die Liste der Seiten, auf denen Sie die Ente pausiert haben,
-- der Name der Ente, falls Sie ihr einen gegeben haben,
+- der Name der Ente, falls Sie ihr einen gegeben haben, und die Namen der Küken,
+  falls Sie ihnen welche gegeben haben (bis zu 14 Zeichen; ein Name geht mit dem
+  Küken, wenn es ausgewachsen fortfliegt),
 - Zähler wie Streicheleinheiten oder gefangene Fische,
 - die Tage, die Sie mit der Ente verbracht haben: Datum und Uhrzeit, zu der der
   letzte gezählt wurde, wie viele in Folge, Ihr Rekord und die Summe,

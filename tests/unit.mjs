@@ -615,5 +615,44 @@ test('wiring: the day, the brood and the gift go through one queue', () => {
   for (const call of ['DuckModels.countDay(', 'DuckModels.growBrood(', 'DuckModels.isNewDay(', 'DuckModels.rollGift(']) assert.ok(bg.includes(call), call);
 });
 
+test('duckling names: tidy, per slot, gone when she flies off, none in old data', () => {
+  assert.equal(M.cleanName('  Pip   Pop '), 'Pip Pop');
+  assert.equal(M.cleanName('a\nb\u0000c\u202ed'), 'a b c d');
+  assert.equal(M.cleanName(42), '');
+  assert.equal(M.cleanName(null), '');
+  assert.equal(M.cleanName('x'.repeat(40)).length, M.nameMax);
+  assert.ok(!/[\ud800-\udbff]$/.test(M.cleanName('abcdefghijklm🦆🦆')), 'no half emoji at the end');
+  assert.equal(M.cleanName('abcdefghijklm 🦆').length <= M.nameMax, true);
+  // before 1.11.0 there were no names: all empty, one per slot
+  assert.deepEqual(plain(M.normBrood({ ages: [1, 2] }).names), ['', '', '', '', '', '', '', '']);
+  assert.deepEqual(plain(M.normBrood({ names: 5 }).names), ['', '', '', '', '', '', '', '']);
+  let b = plain(M.nameDuckling(M.normBrood(null), 2, ' Pip '));
+  assert.equal(b.names[2], 'Pip');
+  assert.equal(b.names.filter(Boolean).length, 1);
+  assert.deepEqual(plain(M.nameDuckling(b, 99, 'x')), b, 'no such slot: nothing changes');
+  assert.deepEqual(plain(M.nameDuckling(b, 1.5, 'x')), b);
+  assert.equal(plain(M.nameDuckling(b, 2, '')).names[2], '', 'an empty name takes it away');
+  // names and ages survive a day; the ages grow, the names stay
+  const g = plain(M.growBrood(b, 3).brood);
+  assert.equal(g.names[2], 'Pip');
+  // the day she grows up the name goes with her, the hatchling starts without one, the others keep theirs
+  let brood = plain(M.nameDuckling(M.nameDuckling({ ages: [M.grownAt - 1, 0, 3, 0, 0, 0, 0, 0] }, 0, 'Flo'), 2, 'Pip'));
+  const next = plain(M.growBrood(brood, 3));
+  assert.equal(next.brood.ages[0], 0);
+  assert.equal(next.brood.names[0], '');
+  assert.equal(next.brood.names[2], 'Pip');
+  assert.deepEqual(next.news.filter((n) => n.kind === 'fledge').map((n) => n.slot), [0]);
+  // slots that are not out (beyond the setting) keep their names too
+  assert.equal(plain(M.growBrood(brood, 1).brood).names[2], 'Pip');
+});
+
+test('duckling names: the popup saves through the pure function, names are stored with the brood', () => {
+  const popup = read('popup', 'popup.js');
+  assert.ok(popup.includes('DuckModels.nameDuckling(o.brood, slot, v)'));
+  assert.ok(en.broodNamePh && de.broodNamePh && en.broodNameLabel && de.broodNameLabel);
+  const priv = read('PRIVACY.md');
+  assert.ok(/names of the ducklings/.test(priv) && /Namen der Küken/.test(priv));
+});
+
 console.log(`\nunit: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
