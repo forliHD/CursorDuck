@@ -74,7 +74,7 @@ function serve(root = path.join(HERE, 'fixtures'), headers = {}) {
   return new Promise((resolve) => {
     const srv = http.createServer((req, res) => {
       const url = new URL(req.url, 'http://x');
-      let rel = path.normalize(url.pathname).replace(/^\/+/, '');
+      let rel = path.posix.normalize(url.pathname).replace(/^\/+/, '');
       if (rel === '' || rel.endsWith('/')) rel += root.endsWith('fixtures') ? 'page.html' : 'index.html';
       const file = path.join(root, rel);
       fs.readFile(file, (err, buf) => {
@@ -1995,6 +1995,11 @@ async function run() {
       await page.setRequestInterception(true);
       page.on('request', (r) => (opts.block.test(r.url()) ? r.abort() : r.continue()).catch(() => {}));
     }
+    if (opts.late) {
+      // a file that arrives after the page has loaded (a slow connection)
+      await page.setRequestInterception(true);
+      page.on('request', (r) => setTimeout(() => r.continue().catch(() => {}), opts.late.test(r.url()) ? 1200 : 0));
+    }
     page.errors = [];
     page.on('pageerror', (e) => page.errors.push(String(e)));
     // the console stays clean too, and every file is there (the pond's API is not part of this server)
@@ -2257,6 +2262,18 @@ async function run() {
     await press(page, '#family + .row [data-day="1"]');
     await until(() => page.evaluate(() => !!window.__duck.fledge), 'her farewell, from a nap in free roam', 14000, 40);
     await clean(page);
+  });
+
+  await test('site: a link to the pond lands on it, though the release notes above it arrive late', async () => {
+    for (const path of ['/#pond', '/de/#pond']) {
+      const page = await sitePage(path, { late: /releases\.json/ });
+      await until(() => page.evaluate(() => !!document.querySelector('#timeline .release')), 'the release notes', 5000);
+      await sleep(300);
+      const at = await page.evaluate(() => ({ top: document.getElementById('pond').getBoundingClientRect().top, vh: innerHeight }));
+      assert.ok(at.top >= 0 && at.top < at.vh / 2, path + ': the pond is at ' + Math.round(at.top) + ' px');
+      await clean(page);
+      await close(page);
+    }
   });
 
   await test('site: a file that never arrives: no engine greys the buttons out, no data keeps eleven tricks', async () => {
