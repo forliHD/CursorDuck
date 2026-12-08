@@ -142,6 +142,26 @@ until then she stays polite and mute.)
   English. The browser picks automatically by its language; everything except German gets
   English (`default_locale: en`).
 
+## Releasing to the stores
+
+`tools/store-release.mjs` pushes the packaged extension to the Chrome Web Store, Edge
+Add-ons and Firefox AMO through their APIs, in parallel (Node 22, no dependencies).
+
+1. Bump `version` in `manifest.json`, merge, and make sure the update page and locales are current.
+2. GitHub → Actions → **Store release** → *Run workflow*. Leave *dry run* on for a first check
+   (builds, runs the unit tests, verifies each store's credentials, uploads nothing).
+3. Run it again with *dry run* off. The job waits for approval on the `store-release`
+   environment (required reviewers); only then are the packages uploaded and submitted for
+   review. *publish* off uploads only, so you can submit in the dashboards.
+4. Tag and GitHub release as before (`gh release create v<version> --verify-tag`).
+
+The workflow never runs on push. Credentials are secrets of the `store-release` environment:
+`CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN` (Chrome; publisher and item id are
+defaults in the script or variables `CWS_PUBLISHER_ID`/`CWS_ITEM_ID`), `EDGE_CLIENT_ID`,
+`EDGE_API_KEY`, `EDGE_PRODUCT_ID`, `AMO_JWT_ISSUER`, `AMO_JWT_SECRET` (variable
+`AMO_ADDON_SLUG`, default `cursor-duck`). The same script runs locally with these as
+environment variables. `tools/cws-submit.mjs` remains as a fallback for the dashboard texts.
+
 ## Privacy
 
 Cursor Duck collects **no data whatsoever**, has no network functionality and talks to no
