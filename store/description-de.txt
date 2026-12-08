@@ -1,0 +1,80 @@
+Eine kleine Ente zieht auf jeder Website ihre Bahnen hinter deinem Mauszeiger her —
+komplett prozedural gezeichnet, ohne ein einziges Bild-Asset, dadurch gestochen
+scharf in jeder Größe.
+
+WAS SIE KANN
+• Hinterherschwimmen mit echter Physik: Sie dreht sich in die Schwimmrichtung,
+neigt den Rumpf zum Kurs, zieht Kielwasser und sprintet, wenn sie abgehängt wird.
+• Freilauf: Schalte „Folgt dem Mauszeiger“ aus, und sie lebt auf der Seite —
+eigene Wege, mal schwimmend, mal zu Fuß, Nickerchen nach Lust und Laune, und
+neugierig, wenn dein Cursor in der Nähe ruht.
+• Schaut zum Cursor: Kopf und Körper folgen deinem Mauszeiger sichtbar. Tippst du
+in ein Textfeld, schaut sie stattdessen zum Feld.
+• Streicheln: Cursor über ihr hin- und herbewegen → Herzchen, rote Wangen,
+glückliches Quaken.
+• Füttern: Doppelklick wirft Brotkrumen ins Wasser — sie pickt sie einzeln auf,
+die Küken fressen mit.
+• Fisch-Jagd: Ab und zu zieht ein Fischschatten vorbei. Sie jagt ihn —
+und erwischt ihn nicht immer.
+• Besuch: Alle paar Minuten schaut eine wilde Ente vorbei — Quak-Duett mit Herzchen.
+• Musik & Video: Läuft auf der Seite ein Video oder ein Song mit Ton, tanzt sie mit —
+und ab und zu senkt sich eine kleine Discokugel für eine Familien-Party herab.
+• Aus dem Bild: Ein laufendes Video (auch stumm, kleine Clips ausgenommen) ist
+für sie tabu. Sie weicht ihm aus und wartet an seinem Rand.
+• Tänzchen: Cursor neben ihr schnell hin- und herwackeln → sie tanzt.
+• Kuckuck: Cursor ruhig auf ihr ablegen → sie taucht ab und ploppt daneben auf.
+• Schwindel: Cursor um sie kreisen → ihr wird schwummrig.
+• Selektions-Snack: Text in ihrer Nähe markieren → sie knabbert am Rand.
+• Landgang: Sie klettert aus dem Wasser und watschelt eine Runde über die Seite.
+• Scroll-Strömung: Scrollen reißt die Entenfamilie kurz mit.
+• Nachtmodus: Ab 22 Uhr wird sie schneller müde und träumt mit Sternchen.
+• Nickerchen, Gründeln, Tauchen, Putzen, Baden, Pirouetten und mehr —
+sie beschäftigt sich auch selbst.
+• Bis zu 6 flauschige Küken schwimmen in einer Reihe hinterher; vor dem Schlafen
+bringt sie sie erst ins Nest.
+• Namen: Gib jedem Küken im Popup einen Namen.
+• Fokus-Modus: Bei Passwortfeldern und Vollbild-Videos tritt sie ab.
+• Touchscreens: Sie folgt deinem Finger — Tipp auf die Ente = Quaken.
+
+39 MODELLE
+Stockente, Quietsche-Ente, Mandarinente, Schwan, Gans … dazu Fantasie-Enten wie
+Pirat, Zauberer, Cyber-Ente, Galaxie-Ente, die Milliardärs-Ente mit Goldhaufen,
+die IT-Ente, die am Laptop einschläft und mit einer Quietsche-Ente debuggt, oder
+die legendäre Goldene Ente. Saisonal: Kürbis-Ente im Oktober, Weihnachts-Ente im
+Dezember, Neujahrs-Ente im Januar, Valentins-Ente im Februar und eine Oster-Ente.
+Seltene Modelle sind markiert, der Würfel-Knopf zieht zufällig.
+
+GARDEROBE
+16 Hüte und 6 Brillen für jedes Modell — jedes Stück schaltet ein Erfolg frei.
+
+ERFOLGE
+76 Abzeichen in Bronze, Silber, Gold und Diamant — vom „Streichel-Fan“ über den
+„Ersten Fang“ und das „Legacy-System“ bis zum 30-Tage-„Stammgast“.
+
+EINSTELLUNGEN
+Größe, Tempo, Abstand zum Cursor, Küken-Anzahl, Verspieltheit, Sichtbarkeit,
+Einschlafzeit, Cursor folgen oder Freilauf, am Rand der Seite bleiben, Effekte, Spiegelung, Ton mit
+Lautstärke (echte CC0-Aufnahmen, standardmäßig aus), ein Name für deine Ente,
+Soundboard, 21 Kunststück-Knöpfe und Modellsuche — alles greift sofort. Einzelne Seiten lassen sich
+pausieren (bearbeitbare Liste). Respektiert die Systemeinstellung „Bewegung
+reduzieren“. Alt+Shift+D schaltet die Ente an/aus. Komplett auf Deutsch und
+Englisch.
+
+PRIVATSPHÄRE
+Keine Datensammlung, keine Netzwerkzugriffe, keine externen Abhängigkeiten.
+Die Ente lebt in einem eigenen Canvas mit pointer-events:none — Klicks, Textauswahl und Seitenlayout bleiben, wie sie sind. Nur ein Druck direkt auf sie ist anders: Er startet keine Textauswahl, und ziehst du sie, wird der Klick am Ende des Ziehens geschluckt.
+
+WEBSITE & IDEEN
+Probier sie ohne Installation auf https://cursorduck.com aus, dort schwimmt
+dieselbe Ente. Auf der Seite gibt es außerdem einen Wunschteich: Wirf deine
+Feature-Ideen hinein und stimme für die ab, die dir gefallen.
+
+Neu in 1.11.0:
+
+🎬 Aus dem Bild: Sie schwimmt nicht mehr vor einem laufenden Video herum. Sie weicht ihm aus und wartet an seinem Rand, den Blick auf deinen Cursor. Ein kleiner Clip, ein Vorschaubild oder ein animierter Avatar zählt nicht.
+
+🪟 Bleibt am Rand: Eine neue Einstellung im Popup hält ihren Freilauf und ihre Nickerchen nah an den Rändern der Seite, weg von der Mitte. Sie wirkt nur, wenn „Folgt dem Mauszeiger“ aus ist.
+
+🐣 Namen für die Küken: Gib jedem Küken im Familienbereich des Popups einen Namen. Der Name bleibt bei ihm, bis es ausgewachsen in die Welt zieht.
+
+🔗 Links im Popup: Am Ende des Popups führen jetzt Links zu cursorduck.com und direkt zum Wunschteich, wo die Ideen für Updates wie dieses herkommen.

@@ -1,0 +1,55 @@
+# Manual only. Takes the zips of a GitHub release and hands them to the stores.
+# Secrets live in the environment "stores", see store/README.md.
+name: Store release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, e.g. v1.11.0
+        required: true
+      store:
+        type: choice
+        options: [chrome, edge, firefox]
+      submit:
+        description: Really upload and submit (off = dry run)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: stores
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch the released package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          STORE: ${{ inputs.store }}
+        run: |
+          kind=chrome; [ "$STORE" = firefox ] && kind=firefox
+          gh release download "$TAG" --pattern "cursor-duck-$kind-${TAG#v}.zip" --dir dist
+      - name: Publish
+        env:
+          TAG: ${{ inputs.tag }}
+          STORE: ${{ inputs.store }}
+          SUBMIT: ${{ inputs.submit }}
+          CWS_SERVICE_ACCOUNT_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          kind=chrome; [ "$STORE" = firefox ] && kind=firefox
+          flag=; [ "$SUBMIT" = true ] && flag=--submit
+          node tools/store-publish.mjs "$STORE" "dist/cursor-duck-$kind-${TAG#v}.zip" $flag

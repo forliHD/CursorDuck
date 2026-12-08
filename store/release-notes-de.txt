@@ -1,0 +1,9 @@
+Neu in 1.11.0:
+
+🎬 Aus dem Bild: Sie schwimmt nicht mehr vor einem laufenden Video herum. Sie weicht ihm aus und wartet an seinem Rand, den Blick auf deinen Cursor. Ein kleiner Clip, ein Vorschaubild oder ein animierter Avatar zählt nicht.
+
+🪟 Bleibt am Rand: Eine neue Einstellung im Popup hält ihren Freilauf und ihre Nickerchen nah an den Rändern der Seite, weg von der Mitte. Sie wirkt nur, wenn „Folgt dem Mauszeiger“ aus ist.
+
+🐣 Namen für die Küken: Gib jedem Küken im Familienbereich des Popups einen Namen. Der Name bleibt bei ihm, bis es ausgewachsen in die Welt zieht.
+
+🔗 Links im Popup: Am Ende des Popups führen jetzt Links zu cursorduck.com und direkt zum Wunschteich, wo die Ideen für Updates wie dieses herkommen.
