@@ -40,7 +40,9 @@ Only your settings and harmless play counters, locally in your browser profile
   opacity, effect and sound settings, and whether she stays at the edge of the
   page,
 - the list of sites on which you have paused the duck,
-- the duck's name, if you gave her one,
+- the duck's name, if you gave her one, and the names of the ducklings, if you
+  gave them any (up to 14 characters each; a name goes with the duckling when she
+  grows up and flies off),
 - counters such as pettings or caught fish,
 - the days you have spent with the duck: the date and time the last one was
   counted, how many in a row, your record and the total,
@@ -122,7 +124,9 @@ Browserprofil (`storage.sync` / `storage.local`):
   Sichtbarkeit, Effekt- und Ton-Einstellungen, und ob sie am Rand der Seite
   bleibt,
 - die Liste der Seiten, auf denen Sie die Ente pausiert haben,
-- der Name der Ente, falls Sie ihr einen gegeben haben,
+- der Name der Ente, falls Sie ihr einen gegeben haben, und die Namen der Küken,
+  falls Sie ihnen welche gegeben haben (bis zu 14 Zeichen; ein Name geht mit dem
+  Küken, wenn es ausgewachsen fortfliegt),
 - Zähler wie Streicheleinheiten oder gefangene Fische,
 - die Tage, die Sie mit der Ente verbracht haben: Datum und Uhrzeit, zu der der
   letzte gezählt wurde, wie viele in Folge, Ihr Rekord und die Summe,

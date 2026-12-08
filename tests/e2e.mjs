@@ -1056,6 +1056,24 @@ async function run() {
     for (const l of links) { assert.equal(l.target, '_blank'); assert.ok(l.rel.includes('noopener')); assert.ok(l.text.length > 0); }
   });
 
+  await test('popup: a duckling gets a name, it is kept in the brood, and she keeps it', async () => {
+    const p = await popupPage({ sync: { ducklings: 3 }, local: { gifts: { last: 'x', total: 1, counts: { pebble: 1 } }, stats: { pets: 0, pecks: 0 }, brood: { v: 1, ages: [4, 9, 2, 0, 0, 0, 0, 0], fledged: 0 } } });
+    await until(() => p.evaluate(() => document.querySelectorAll('#brood input.nm').length === 3), 'three name fields');
+    await p.evaluate(() => document.querySelector('[data-sec="family"]').classList.remove('collapsed'));
+    const input = await p.$('#brood input.nm[data-slot="1"]');
+    await input.click();
+    await p.keyboard.type('  Pip   Pop ');
+    await p.keyboard.press('Tab');
+    const stored = await until(() => p.evaluate(() => new Promise((res) => chrome.storage.local.get({ brood: null }, (o) => res(o.brood && o.brood.names && o.brood.names[1] ? o.brood : null)))), 'the name in storage');
+    assert.equal(stored.names[1], 'Pip Pop');
+    assert.deepEqual(stored.ages.slice(0, 3), [4, 9, 2], 'the ages stay as they were');
+    // the popup shows it again after a reload of the family
+    await until(() => p.evaluate(() => document.querySelector('#brood input.nm[data-slot="1"]').value === 'Pip Pop'), 'the name in the field');
+    // too long: cut to the limit
+    const i2 = await p.$('#brood input.nm[data-slot="0"]');
+    assert.equal(await i2.evaluate((el) => el.maxLength), 14);
+  });
+
   await test('popup: shelf shows what she brought, the rest stays a mystery', async () => {
     const p = await popupPage({ local: { gifts: { last: 'x', total: 5, lastKind: 'coin', counts: { pebble: 3, shell: 1, coin: 1 } }, stats: { pets: 0, pecks: 0 } } });
     const info = await p.evaluate(() => ({
