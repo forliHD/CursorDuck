@@ -2,7 +2,7 @@
 
 # Privacy Policy — Cursor Duck
 
-*Last updated: 13 November 2026*
+*Last updated: 8 December 2026*
 
 **English** · [Deutsch ↓](#deutsch)
 
@@ -23,7 +23,9 @@ all of it in memory only, never stored and never transmitted:
   which sends the duck under water) and where on the screen the text field you
   are typing into is,
 - where on the screen a text selection is (never its text),
-- whether a video or audio element on the page is playing with sound,
+- whether a video or audio element on the page is playing with sound, and
+  where on the screen a playing video is, so the duck keeps out of its picture
+  (never what it shows),
 - whether a password field has focus or a video is in fullscreen — in both
   cases the duck hides itself — and, when Esc is pressed, whether a text field
   has focus or a dialog is open, in which case the key stays with the page,
@@ -35,7 +37,8 @@ Only your settings and harmless play counters, locally in your browser profile
 (`storage.sync` / `storage.local`):
 
 - the selected duck model, size, speed, number of ducklings, playfulness,
-  opacity, effect and sound settings,
+  opacity, effect and sound settings, and whether she stays at the edge of the
+  page,
 - the list of sites on which you have paused the duck,
 - the duck's name, if you gave her one,
 - counters such as pettings or caught fish,
@@ -80,7 +83,7 @@ noted in the store listing.
 
 # Datenschutzerklärung — Cursor Duck
 
-*Stand: 13. November 2026*
+*Stand: 8. Dezember 2026*
 
 [↑ English](#english) · **Deutsch**
 
@@ -102,7 +105,9 @@ Seite benutzen — alles ausschließlich im Arbeitsspeicher, nie gespeichert und
   die die Ente abtauchen lässt) und wo auf dem Bildschirm das Textfeld liegt, in
   das Sie gerade tippen,
 - wo auf dem Bildschirm eine Textmarkierung liegt (nie ihren Text),
-- ob ein Video- oder Audio-Element der Seite mit Ton abgespielt wird,
+- ob ein Video- oder Audio-Element der Seite mit Ton abgespielt wird, und wo auf
+  dem Bildschirm ein laufendes Video liegt, damit die Ente sich aus seinem Bild
+  heraushält (nie, was es zeigt),
 - ob ein Passwortfeld den Fokus hat oder ein Video im Vollbild läuft — in beiden
   Fällen blendet sich die Ente aus — und, wenn Esc gedrückt wird, ob ein Textfeld
   den Fokus hat oder ein Dialog offen ist; dann bleibt die Taste bei der Seite,
@@ -114,7 +119,8 @@ Ausschließlich Ihre Einstellungen und harmlose Spielstände, lokal in Ihrem
 Browserprofil (`storage.sync` / `storage.local`):
 
 - gewähltes Entenmodell, Größe, Tempo, Küken-Anzahl, Verspieltheit,
-  Sichtbarkeit, Effekt- und Ton-Einstellungen,
+  Sichtbarkeit, Effekt- und Ton-Einstellungen, und ob sie am Rand der Seite
+  bleibt,
 - die Liste der Seiten, auf denen Sie die Ente pausiert haben,
 - der Name der Ente, falls Sie ihr einen gegeben haben,
 - Zähler wie Streicheleinheiten oder gefangene Fische,

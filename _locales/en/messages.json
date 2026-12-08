@@ -300,6 +300,7 @@
   "uTryTitle": { "message": "Try it right here" },
   "wTip": { "message": "She floats above the page but never intercepts clicks — links, text and buttons keep working as usual." },
   "secGifts": { "message": "Collection" },
+  "chkEdge": { "message": "Stays at the edge (free roam and naps) 🪟" },
   "chkEscHide": { "message": "Esc near her: the family dives, Esc again brings them back 🤫" },
   "giftToday": { "message": "Today: " },
   "giftNone": { "message": "Once a day she brings you something, as soon as you meet on a page." },

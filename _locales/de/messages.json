@@ -300,6 +300,7 @@
   "uTryTitle": { "message": "Probier's gleich aus" },
   "wTip": { "message": "Sie liegt über der Seite, nimmt aber keine Klicks entgegen — Links, Text und Buttons funktionieren ganz normal." },
   "secGifts": { "message": "Sammlung" },
+  "chkEdge": { "message": "Bleibt am Rand (Freilauf und Nickerchen) 🪟" },
   "chkEscHide": { "message": "Esc in ihrer Nähe: Familie taucht ab, Esc holt sie zurück 🤫" },
   "giftToday": { "message": "Heute: " },
   "giftNone": { "message": "Einmal am Tag bringt sie dir etwas mit, sobald ihr euch auf einer Seite begegnet." },
