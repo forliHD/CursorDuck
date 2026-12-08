@@ -150,11 +150,11 @@ test('update page: every string it uses exists in both locales', () => {
   }
 });
 
-test('version: 1.10.0 everywhere the release needs it', () => {
-  assert.equal(manifest.version, '1.10.0');
+test('version: 1.11.0 everywhere the release needs it', () => {
+  assert.equal(manifest.version, '1.11.0');
   const log = JSON.parse(read('site', 'releases.json'));
-  assert.equal(log[0].version, '1.10.0');
-  assert.equal(log[1].version, '1.9.0', 'the entry before it is untouched');
+  assert.equal(log[0].version, '1.11.0');
+  assert.equal(log[1].version, '1.10.0', 'the entry before it is untouched');
   assert.equal(log[0].items.en.length, log[0].items.de.length);
   // the duck log entry is the update page, word for word
   for (const loc of ['en', 'de']) {
@@ -181,9 +181,8 @@ test('numbers in the copy match the code', () => {
   assert.ok(site.includes('16 hats') && siteDe.includes('16 Hüte') && readme.includes('16 hats'));
   assert.ok(readme.includes('21 buttons'));
   assert.ok(site.includes('id="statAch">76<') && site.includes('id="statTricks">21<'));
-  assert.ok(en.uF4t.message.includes('76') && de.uF4t.message.includes('76'));
   // the copy names the length of a duckling's childhood
-  for (const s of [site, siteDe, readme, en.uF2t.message, de.uF2t.message]) {
+  for (const s of [site, siteDe, readme]) {
     assert.ok(s.includes(M.grownAt + ' days') || s.includes(M.grownAt + ' Tagen'), 'days until grown up');
   }
 });

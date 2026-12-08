@@ -40,6 +40,7 @@
     olderReleases: 'Earlier versions ({n})',
     heroHintTouch: 'Psst, she’s already here. Tap anywhere and she comes over.',
     roamStop: '🏊 Follow me again',
+    edgeStop: '🪟 Back to the middle',
     diveBack: '🫧 Come back up',
     wearing: 'Wearing: {what}',
     giftNew: '✨ New in your collection: {what}',
@@ -588,6 +589,11 @@
     var roaming = !engine.cfg.follow;
     b.textContent = roaming ? T('roamStop') : domText('tryRoam');
     b.classList.toggle('on', roaming);
+    var e = $('#edgeBtn');
+    if (e) {
+      e.textContent = engine.cfg.edge ? T('edgeStop') : domText('tryEdge');
+      e.classList.toggle('on', !!engine.cfg.edge);
+    }
   }
   function renderDive() {
     var b = $('#diveBtn');
@@ -633,6 +639,8 @@
     }
     function on(id, fn) { var b = doc.getElementById(id); if (b) b.onclick = fn; }
     on('roamBtn', function () { applyDuck({ follow: !engine.cfg.follow }); renderRoam(); });
+    // the edge only matters on her own, so the button takes her off the cursor too
+    on('edgeBtn', function () { var edge = !engine.cfg.edge; applyDuck(edge ? { edge: true, follow: false } : { edge: false }); renderRoam(); });
     on('diveBtn', function () { engine.trigger('hide'); renderDive(); });
     on('giftBtn', bringGift);
     on('leafBtn', function () { engine.trigger('leaf'); renderDive(); });

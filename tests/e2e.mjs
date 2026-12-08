@@ -232,9 +232,9 @@ async function run() {
     const src = fs.readFileSync(path.join(ROOT, 'src', 'background.js'), 'utf8');
     assert.ok(src.includes('prev[0] !== cur2[0] || prev[1] !== cur2[1]'));
     const opens = (prev, cur) => { const a = prev.split('.'), b = cur.split('.'); return a[0] !== b[0] || a[1] !== b[1]; };
-    assert.equal(opens('1.9.0', '1.10.0'), true);
-    assert.equal(opens('1.8.1', '1.10.0'), true);
-    assert.equal(opens('1.10.0', '1.10.1'), false);
+    assert.equal(opens('1.10.0', '1.11.0'), true);
+    assert.equal(opens('1.8.1', '1.11.0'), true);
+    assert.equal(opens('1.11.0', '1.11.1'), false);
   });
 
   // Keep today's gift from walking through the tests below; the gift group sets its own days.
@@ -2036,12 +2036,12 @@ async function run() {
       cards: ['f15h', 'f16h', 'f17h', 'f18h', 'f19h', 'f20h', 'f21h'].map((k) => (document.querySelector('[data-i18n="' + k + '"]') || {}).textContent),
       log: false
     }));
-    info.log = await until(() => page.evaluate(() => document.getElementById('timeline').textContent.includes('1.10.0')), 'the duck log', 3000);
+    info.log = await until(() => page.evaluate(() => document.getElementById('timeline').textContent.includes('1.11.0')), 'the duck log', 3000);
     assert.equal(info.ach, '76');
     assert.equal(info.tricks, '21');
     assert.ok(info.cards.every(Boolean), JSON.stringify(info.cards));
-    assert.ok(info.log, 'the duck log lists 1.10.0');
-    assert.ok(await page.evaluate(() => document.getElementById('timeline').textContent.includes('1.9.0')), 'and still 1.9.0');
+    assert.ok(info.log, 'the duck log lists 1.11.0');
+    assert.ok(await page.evaluate(() => document.getElementById('timeline').textContent.includes('1.10.0')), 'and still 1.10.0');
     // the hero's two ducklings: a fluffball, and a big sister who is nearly fledged
     assert.deepEqual(await page.evaluate(() => window.__duck.babies.map((b) => b.stage)), [0, 3]);
     // (the label follows the browser's language, the bird doesn't)
@@ -2209,6 +2209,19 @@ async function run() {
     assert.equal(await page.evaluate(() => window.__duck.cfg.follow), true);
     assert.equal(await text(page, '#roamBtn'), '🧭 Let her roam');
     await until(() => page.evaluate(() => Math.hypot(window.__duck.duck.x - 1000, window.__duck.duck.y - 600) < 150), 'her back at the cursor', 8000);
+    await clean(page);
+  });
+
+  await test('site: "keep to the edge" from the card takes her off the cursor, and back', async () => {
+    const page = await sitePage('/?lang=en');
+    await quiet(page);
+    assert.equal(await page.evaluate(() => window.__duck.cfg.edge), false);
+    await press(page, '#edgeBtn');
+    assert.deepEqual(await page.evaluate(() => [window.__duck.cfg.edge, window.__duck.cfg.follow]), [true, false]);
+    assert.equal(await text(page, '#edgeBtn'), '🪟 Back to the middle');
+    await press(page, '#edgeBtn');
+    assert.equal(await page.evaluate(() => window.__duck.cfg.edge), false);
+    assert.equal(await text(page, '#edgeBtn'), '🪟 Keep to the edge');
     await clean(page);
   });
 
