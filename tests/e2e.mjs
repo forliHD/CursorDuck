@@ -217,6 +217,7 @@ async function run() {
       return v && 'model' in v ? v : null;
     }, 'defaults in storage', 4000);
     assert.equal(all.escHide, true);
+    assert.equal(all.edge, false);
     assert.equal(all.randomOnStart, false);
     if (FIREFOX) {
       // BiDi lists it as about:blank, so count the tabs: blank start tab, this one, the welcome page.
@@ -949,6 +950,88 @@ async function run() {
     await duck(page, 'trigger', 'gift');
     await until(async () => (await state(page)).giftObj, 'the preview', 5000);
     assert.equal((await gifts(page)).total, before.total);
+  });
+
+  console.log('Keep-out areas');
+
+  // A playing video without a media file: a canvas stream, muted (autoplay rules), placed on the page or in the frame.
+  const PLAY_VIDEO = (box) => {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 36;
+    const g = c.getContext('2d');
+    g.fillStyle = '#c33'; g.fillRect(0, 0, 64, 36);
+    const v = document.createElement('video');
+    v.id = 'testVideo';
+    v.muted = true; v.playsInline = true;
+    v.style.cssText = `position:fixed;left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px;z-index:1`;
+    v.srcObject = c.captureStream(10);
+    document.body.appendChild(v);
+    setInterval(() => { g.fillStyle = '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'); g.fillRect(0, 0, 64, 36); }, 100);
+    return v.play().then(() => true);
+  };
+
+  await test('video: a playing video becomes a keep-out area, she waits at its rim, and it ends with the video', async () => {
+    const page = await open();
+    await settle(page);
+    assert.deepEqual((await state(page)).blocks, []);
+    const box = { x: 380, y: 260, w: 480, h: 270 };
+    await page.evaluate(PLAY_VIDEO, box);
+    const s = await until(async () => { const v = await state(page); return v.blocks.length === 1 ? v : null; }, 'the keep-out area', 4000);
+    assert.ok(Math.abs(s.blocks[0].x - box.x) < 2 && Math.abs(s.blocks[0].w - box.w) < 2 && Math.abs(s.blocks[0].h - box.h) < 2, JSON.stringify(s.blocks));
+    // the cursor goes right into the picture: she stays outside of it and keeps looking out for it
+    await page.mouse.move(box.x + box.w / 2, box.y + box.h / 2, { steps: 8 });
+    await sleep(2500);
+    for (let i = 0; i < 4; i++) {
+      const v = await state(page);
+      const inside = v.x > box.x + 4 && v.x < box.x + box.w - 4 && v.y > box.y + 4 && v.y < box.y + box.h - 4;
+      assert.ok(!inside, 'she swam into the video at ' + Math.round(v.x) + ',' + Math.round(v.y));
+      await sleep(300);
+    }
+    await page.evaluate(() => document.getElementById('testVideo').pause());
+    await until(async () => (await state(page)).blocks.length === 0, 'the area to end with the video', 4000);
+  });
+
+  await test('video: a muted video in a frame counts too, mapped to the page', async () => {
+    const page = await open();
+    await settle(page);
+    const frame = await until(async () => page.frames().find((f) => f.url().includes('frame.html')), 'frame');
+    await frame.evaluate(PLAY_VIDEO, { x: 0, y: 0, w: 280, h: 100 });
+    const s = await until(async () => { const v = await state(page); return v.blocks.length === 1 ? v : null; }, 'the area from the frame', 4000);
+    const fb = await page.evaluate(() => { const r = document.getElementById('frame').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    const b = s.blocks[0];
+    assert.ok(b.x >= fb.x - 1 && b.y >= fb.y - 1 && b.x + b.w <= fb.x + fb.w + 1 && b.y + b.h <= fb.y + fb.h + 1, JSON.stringify({ b, fb }));
+    assert.ok(b.w > 160 && b.h > 90, JSON.stringify(b));
+    await frame.evaluate(() => document.getElementById('testVideo').pause());
+    await until(async () => (await state(page)).blocks.length === 0, 'the frame video to end', 4000);
+  });
+
+  await test('video: a small clip (a thumbnail, an animated avatar) is no keep-out area', async () => {
+    const page = await open();
+    await settle(page);
+    await page.evaluate(PLAY_VIDEO, { x: 100, y: 100, w: 120, h: 70 });
+    await sleep(2500);
+    assert.deepEqual((await state(page)).blocks, []);
+  });
+
+  await test('edge: with "stays at the edge" her free-roam goals lie along the rim of the page', async () => {
+    const page = await open();
+    await duck(page, 'storageSet', 'sync', { follow: false, edge: true });
+    await until(async () => { const s = await state(page); return s.cfg.edge === true && s.cfg.follow === false ? s : null; }, 'the settings', 2000);
+    const s0 = await state(page);
+    const band = s0.r * 2 + s0.r * 1.2 + 2;
+    for (let i = 0; i < 25; i++) {
+      const g = await duck(page, 'plan');
+      const near = Math.min(g.x, g.y, s0.w - g.x, s0.h - g.y);
+      assert.ok(near <= band, `goal ${Math.round(g.x)},${Math.round(g.y)} is ${Math.round(near)} px from the rim (band ${Math.round(band)})`);
+    }
+    await duck(page, 'storageSet', 'sync', { edge: false });
+    await until(async () => (await state(page)).cfg.edge === false, 'edge off', 2000);
+    let inner = 0;
+    for (let i = 0; i < 40; i++) {
+      const g = await duck(page, 'plan');
+      if (Math.min(g.x, g.y, s0.w - g.x, s0.h - g.y) > band) inner++;
+    }
+    assert.ok(inner > 0, 'without the setting goals also lie in the middle');
   });
 
   console.log('Popup');

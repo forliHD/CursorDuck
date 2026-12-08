@@ -8,7 +8,7 @@
     playfulness: 1.0, sound: false, volume: 0.35, effects: true,
     reflection: true, opacity: 1.0,
     peck: true, feed: true, sleepAfter: 15, duckName: '',
-    hat: '', glasses: '', follow: true, escHide: true, randomOnStart: false, disabledHosts: []
+    hat: '', glasses: '', follow: true, escHide: true, edge: false, randomOnStart: false, disabledHosts: []
   };
 
   var cfg = null;
@@ -201,7 +201,7 @@
     ['volume', function (v) { return Math.round(v * 100) + ' %'; }],
     ['sleepAfter', function (v) { return Math.round(v) + ' s'; }]
   ];
-  var CHECKS = ['follow', 'peck', 'feed', 'escHide', 'effects', 'reflection', 'sound', 'randomOnStart'];
+  var CHECKS = ['follow', 'edge', 'peck', 'feed', 'escHide', 'effects', 'reflection', 'sound', 'randomOnStart'];
   var TRICKS = [
     ['quack', 'Quaken', '📣'], ['flap', 'Flattern', '🪶'], ['preen', 'Putzen', '🧼'],
     ['dabble', 'Gründeln', '🙃'], ['dive', 'Tauchen', '🤿'], ['spin', 'Pirouette', '🌀'],

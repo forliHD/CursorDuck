@@ -615,5 +615,17 @@ test('wiring: the day, the brood and the gift go through one queue', () => {
   for (const call of ['DuckModels.countDay(', 'DuckModels.growBrood(', 'DuckModels.isNewDay(', 'DuckModels.rollGift(']) assert.ok(bg.includes(call), call);
 });
 
+test('keep-out areas: the new setting has one default in engine, background and popup, and the policy names both new things', () => {
+  for (const [f, re] of [[['src', 'engine.js'], /edge: false/], [['src', 'background.js'], /edge: false/], [['popup', 'popup.js'], /edge: false/]]) assert.ok(re.test(read(...f)), f.join('/'));
+  assert.ok(/'edge'/.test(read('popup', 'popup.js')) && /id="edge"/.test(read('popup', 'popup.html')));
+  assert.ok(en.chkEdge && de.chkEdge);
+  const priv = read('PRIVACY.md');
+  assert.ok(/where on the screen a playing video is/.test(priv) && /wo auf\s+dem Bildschirm ein laufendes Video liegt/.test(priv));
+  assert.ok(/stays at the edge/.test(priv) && /am Rand der Seite\s+bleibt/.test(priv));
+  // no new permission, and the playing videos' pictures are never read
+  const cs = read('src', 'content.js') + read('src', 'frame.js');
+  assert.ok(!/drawImage|captureStream|toDataURL/.test(cs));
+});
+
 console.log(`\nunit: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
