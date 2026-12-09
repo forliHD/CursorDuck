@@ -731,7 +731,7 @@
     if (!window.fetch || !$('#timeline')) return;
     fetch('/releases.json')
       .then(function (r) { return r.json(); })
-      .then(function (j) { releases = j; renderTimeline(); })
+      .then(function (j) { releases = j; renderTimeline(); landAgain(); })
       .catch(function () { /* the GitHub link in the markup stays */ });
   }
   function fmtDate(iso) {
@@ -1017,11 +1017,25 @@
     });
     window.addEventListener('hashchange', function () { openHash('auto'); });
   }
+  // The release notes arrive after that first jump and push down all that follows
+  // them (the pond, the questions): jump once more, unless the visitor has moved.
+  var landing = false;
+  function landAgain() {
+    if (landing) openHash('instant');
+    landing = false;
+  }
   // A link from elsewhere. A reload or the way back keep the place they had.
   function openFirstHash() {
     var nav = null;
     try { nav = performance.getEntriesByType('navigation')[0]; } catch (e) { /* old browser */ }
-    if (!nav || nav.type === 'navigate') { openHash('instant'); return; }
+    if (!nav || nav.type === 'navigate') {
+      openHash('instant');
+      landing = true;
+      ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (type) {
+        window.addEventListener(type, function () { landing = false; }, { once: true, passive: true });
+      });
+      return;
+    }
     var t = hashTarget(location.hash);
     if (t) reveal(t);
   }
