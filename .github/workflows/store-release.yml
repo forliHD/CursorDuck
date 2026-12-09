@@ -51,6 +51,6 @@ jobs:
           AMO_ADDON_SLUG: ${{ vars.AMO_ADDON_SLUG }}
           STORES: ${{ inputs.stores }}
           DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
-          PUB: ${{ inputs.publish && '' || '--no-publish' }}
+          PUB: ${{ inputs.publish == false && '--no-publish' || '' }}
           NOTE: ${{ inputs.note }}
         run: node tools/store-release.mjs --stores "$STORES" $DRY $PUB --note "$NOTE"
