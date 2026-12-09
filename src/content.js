@@ -27,6 +27,23 @@
     return false;
   }
 
+  // Rectangles of the videos that are playing in this document (muted ones too:
+  // the picture is what she must not swim over). Small and off-screen ones don't count.
+  function playingVideoRects() {
+    var out = [], vids = document.getElementsByTagName('video');
+    var vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+    for (var i = 0; i < vids.length && out.length < 4; i++) {
+      var m = vids[i];
+      if (m.paused || m.ended || m.readyState < 2) continue;
+      var r = m.getBoundingClientRect();
+      var x0 = Math.max(0, r.left), y0 = Math.max(0, r.top);
+      var x1 = Math.min(vw, r.right), y1 = Math.min(vh, r.bottom);
+      if (x1 - x0 < 160 || y1 - y0 < 90) continue;
+      out.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+    }
+    return out;
+  }
+
   if (!isExt) return; // Demo-Seite bootet selbst
 
   var DEFAULTS = window.CursorDuckDefaults;
@@ -197,16 +214,65 @@
 
   // ── Media watch: own document + sub-frame heartbeats → engine.setMedia ──
   var frameMedia = [];   // [{ win, t }] sub-frames that reported playing media
+  var frameVideo = [];   // [{ win, rects, vw, vh, t }] playing videos inside sub-frames, in frame pixels
   window.addEventListener('message', function (ev) {
     var d = ev.data;
+    if (d && d.__cursorDuck === 1 && d.vrects !== undefined) {
+      for (var j = frameVideo.length - 1; j >= 0; j--) if (frameVideo[j].win === ev.source) frameVideo.splice(j, 1);
+      if (d.vrects && d.vrects.length && frameVideo.length < 6 && d.vw > 0 && d.vh > 0) {
+        frameVideo.push({ win: ev.source, rects: d.vrects.slice(0, 4), vw: +d.vw, vh: +d.vh, t: Date.now() });
+      }
+      return;
+    }
     if (!d || d.__cursorDuck !== 1 || d.media === undefined) return;
     for (var i = frameMedia.length - 1; i >= 0; i--) {
       if (frameMedia[i].win === ev.source) frameMedia.splice(i, 1);
     }
     if (d.media) frameMedia.push({ win: ev.source, t: Date.now() });
   }, false);
+
+  // Where the playing videos are right now, own document and sub-frames, handed to the
+  // engine as keep-out areas. Costs nothing while no video plays (the one-second tick
+  // below finds the first one); while one plays it follows scrolling at 4 Hz.
+  var blockSig = '';
+  function frameElementOf(win) {
+    var fr = document.getElementsByTagName('iframe');
+    for (var i = 0; i < fr.length; i++) if (fr[i].contentWindow === win) return fr[i];
+    return null;
+  }
+  function updateBlocks() {
+    if (!engine) return;
+    var rects = playingVideoRects(), now = Date.now();
+    for (var i = frameVideo.length - 1; i >= 0; i--) {
+      var f = frameVideo[i];
+      if (now - f.t > 2500) { frameVideo.splice(i, 1); continue; }
+      var el = frameElementOf(f.win);
+      if (!el) continue;   // a frame inside a frame: its top-level frame reports for it
+      var fb = el.getBoundingClientRect();
+      var sx = fb.width / f.vw, sy = fb.height / f.vh;
+      for (var j = 0; j < f.rects.length; j++) {
+        var q = f.rects[j];
+        rects.push({ x: fb.left + q.x * sx, y: fb.top + q.y * sy, w: q.w * sx, h: q.h * sy });
+      }
+    }
+    var sig = rects.map(function (q) { return Math.round(q.x) + ',' + Math.round(q.y) + ',' + Math.round(q.w) + ',' + Math.round(q.h); }).join(';');
+    if (sig === blockSig) return;
+    blockSig = sig;
+    engine.setBlocks(rects);
+  }
+  var blockTimer = 0;
+  function blockWatch() {
+    var any = frameVideo.length > 0 || playingVideoRects().length > 0;
+    if (any && !blockTimer) blockTimer = setInterval(function () {
+      if (document.hidden) return;
+      updateBlocks();
+      if (!blockSig && !frameVideo.length) { clearInterval(blockTimer); blockTimer = 0; }
+    }, 250);
+    if (!any && blockSig) updateBlocks();
+  }
   setInterval(function () {
     if (document.hidden || !engine) return;
+    blockWatch();
     var now = Date.now(), any = mediaPlayingHere();
     for (var i = frameMedia.length - 1; i >= 0; i--) {
       if (now - frameMedia[i].t > 2500) frameMedia.splice(i, 1);   // stale heartbeat

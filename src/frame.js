@@ -24,6 +24,22 @@
     return false;
   }
 
+  // Same rule as in content.js: the rectangles of videos that are playing, muted or not.
+  function playingVideoRects() {
+    var out = [], vids = document.getElementsByTagName('video');
+    var vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+    for (var i = 0; i < vids.length && out.length < 4; i++) {
+      var m = vids[i];
+      if (m.paused || m.ended || m.readyState < 2) continue;
+      var r = m.getBoundingClientRect();
+      var x0 = Math.max(0, r.left), y0 = Math.max(0, r.top);
+      var x1 = Math.min(vw, r.right), y1 = Math.min(vh, r.bottom);
+      if (x1 - x0 < 160 || y1 - y0 < 90) continue;
+      out.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+    }
+    return out;
+  }
+
   var lastSend = 0;
   window.addEventListener('mousemove', function (ev) {
     var now = Date.now();
@@ -95,6 +111,30 @@
     if (timer) { clearInterval(timer); timer = 0; }
   }
 
+  // Where the picture is, for the keep-out area in the top frame. The timer exists only
+  // while a video plays here, and ends with one empty report.
+  var vtimer = 0, vWas = false;
+  function sendRects() {
+    if (document.hidden) return;
+    var rects = playingVideoRects();
+    if (rects.length) {
+      vWas = true;
+      try { window.top.postMessage({ __cursorDuck: 1, vrects: rects, vw: window.innerWidth, vh: window.innerHeight }, '*'); } catch (e) { /* cross-origin */ }
+      return;
+    }
+    if (vWas) { try { window.top.postMessage({ __cursorDuck: 1, vrects: [] }, '*'); } catch (e2) { /* cross-origin */ } }
+    vWas = false;
+    // a video that was just started may not have its first frame yet: keep watching it
+    var vids = document.getElementsByTagName('video'), still = false;
+    for (var i = 0; i < vids.length; i++) if (!vids[i].paused && !vids[i].ended) still = true;
+    if (!still && vtimer) { clearInterval(vtimer); vtimer = 0; }
+  }
+  function ensureRects() {
+    if (document.hidden) return;
+    if (!vtimer) vtimer = setInterval(sendRects, 250);
+    sendRects();
+  }
+
   function ensure() {
     if (document.hidden) return;
     if (!timer) timer = setInterval(beat, 1000);
@@ -110,8 +150,13 @@
   }
 
   document.addEventListener('play', function (ev) {
-    if (isMediaEl(ev)) ensure();
+    var m = isMediaEl(ev);
+    if (!m) return;
+    ensure();
+    if (m.tagName === 'VIDEO') ensureRects();
   }, true);
+  document.addEventListener('pause', function (ev) { if (isMediaEl(ev)) sendRects(); }, true);
+  document.addEventListener('ended', function (ev) { if (isMediaEl(ev)) sendRects(); }, true);
   document.addEventListener('volumechange', function (ev) {
     var m = isMediaEl(ev);
     if (!m) return;
@@ -122,6 +167,10 @@
   document.addEventListener('ended', function (ev) { if (isMediaEl(ev)) beat(); }, true);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
+      if (vtimer) { clearInterval(vtimer); vtimer = 0; }
+      if (vWas) { vWas = false; try { window.top.postMessage({ __cursorDuck: 1, vrects: [] }, '*'); } catch (e) { /* cross-origin */ } }
+    } else if (playingVideoRects().length) ensureRects();
+    if (document.hidden) {
       if (timer) { clearInterval(timer); timer = 0; }
     } else if (mediaWas || mediaPlayingHere()) {
       ensure();
@@ -130,4 +179,5 @@
 
   // document_idle can land after autoplay has already started
   if (mediaPlayingHere()) ensure();
+  if (playingVideoRects().length) ensureRects();
 })();

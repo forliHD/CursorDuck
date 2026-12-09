@@ -72,12 +72,15 @@
       leaf: lf ? { x: lf.x, y: lf.y, z: lf.z, on: lf.on, life: lf.life, vx: lf.vx, spin: lf.spin } : null,
       giftObj: e.giftObj ? { id: e.giftObj.id, x: e.giftObj.x, y: e.giftObj.y } : null,
       giftQ: e.giftQ ? e.giftQ.id : null, leafCd: e.leafCd, frames: window.__frames || 0,
+      blocks: (e.blocks || []).map(function (b) { return { x: b.x, y: b.y, w: b.w, h: b.h }; }),
+      roam: e.roam ? { x: e.roam.x, y: e.roam.y } : null,
       stats: e.stats, cfg: e.cfg, parts: e.fx.parts.length, month: new Date().getMonth() + 1
     };
   }
 
   var COMMANDS = {
     state: function () { return snapshot(); },
+    plan: function () { var ro = window.__cursorDuck.planRoam(); return { x: ro.x, y: ro.y }; },
     trigger: function (a, dur) { window.__cursorDuck.trigger(a, dur); return true; },
     apply: function (patch) { window.__cursorDuck.apply(patch); return true; },
     setEngine: function (k, v) { window.__cursorDuck[k] = v; return true; },

@@ -53,7 +53,8 @@
     hat: '',            // wardrobe: '' = the model's own, 'none' = bare, else a hat kind
     glasses: '',        // same for glasses
     follow: true,       // off = free roam: she lives on the page instead of trailing the cursor
-    escHide: true       // Esc near her: the family dives out of sight, Esc again brings them back
+    escHide: true,      // Esc near her: the family dives out of sight, Esc again brings them back
+    edge: false         // free roam and naps stay near the edges of the page, away from the middle
   };
 
   // ── Sound ─────────────────────────────────────────────────────
@@ -731,6 +732,15 @@
   Duck.prototype.integrate = function (dt) {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
+    if (this.e.blocks.length) {
+      // the picture of a playing video is off limits: slide out of it
+      var pad = this.radius() * 0.9;
+      if (this.e.blocked(this.x, this.y, pad)) {
+        var out = this.e.clearOf(this.x, this.y, pad);
+        var k = Math.min(1, dt * 9);
+        this.x += (out.x - this.x) * k; this.y += (out.y - this.y) * k;
+      }
+    }
     var speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
 
     // Blickrichtung: die Ente richtet sich nach ihrem echten Kurs.
@@ -804,6 +814,11 @@
     // distance to the true cursor, which is the same thing when following.
     var roam = (!cfg.follow && !this.baby && e.roam) ? e.roam : null;
     var gx = roam ? roam.x : px, gy = roam ? roam.y : py;
+    if (e.blocks.length) {
+      // a video in the way: she waits at its rim (and watches the cursor)
+      var cl = e.clearOf(gx, gy, this.radius() * 0.9, this.x, this.y);
+      gx = cl.x; gy = cl.y;
+    }
     var dx = gx - this.x, dy = gy - this.y;
     var dist = Math.sqrt(dx * dx + dy * dy);
     var cdx = px - this.x, cdy = py - this.y;
@@ -2427,6 +2442,7 @@
     this.laptop = null;       // the techie's laptop, out while she codes and naps on it
     this.buddy = null;        // rubber duck she explains her bugs to
     this.roam = null;         // free-roam planner state (cfg.follow off)
+    this.blocks = [];         // keep-out rectangles in viewport pixels: videos that are playing (host-provided)
     this.mediaOn = false;     // page plays video/audio with sound → she grooves
     this.musicOn = false;     // mediaOn minus reduced motion (manual disco still counts)
     this.mediaPing = false;   // one-frame rising-edge signal for the duck
@@ -2471,8 +2487,14 @@
     // she stays out of your way: no goals near the cursor (the distance slider sets how near)
     var keep = r * 1.9 * clamp(cfg.distance || 1, 1, 3) * 2.2;
     var x = d.x, y = d.y, tries = 0;
+    var edge = !!cfg.edge, band = m + r * 1.2;
     do {
-      if (Math.random() < 0.65) {
+      if (edge) {
+        // along the rim of the page: pick a side, then a spot on it
+        var side = Math.floor(Math.random() * 4);
+        if (side < 2) { x = rand(m, maxX); y = side === 0 ? rand(m, band) : rand(Math.max(m, maxY - r * 1.2), maxY); }
+        else { y = rand(m, maxY); x = side === 2 ? rand(m, band) : rand(Math.max(m, maxX - r * 1.2), maxX); }
+      } else if (Math.random() < 0.65) {
         // mostly short hops, now and then a trip across the page
         var ang = Math.random() * TAU, len = rand(120, 360);
         x = d.x + Math.cos(ang) * len; y = d.y + Math.sin(ang) * len;
@@ -2481,7 +2503,7 @@
       }
       x = clamp(x, m, maxX); y = clamp(y, m, maxY);
       tries++;
-    } while (tries < 6 && Math.hypot(x - this.px, y - this.py) < keep);
+    } while (tries < 8 && (Math.hypot(x - this.px, y - this.py) < keep || this.blocked(x, y, r)));
     var ro = this.roam || (this.roam = {
       napIn: rand(180, 300), wakeIn: 0, restT: 0, visitIn: rand(40, 90)
     });
@@ -2518,12 +2540,63 @@
       var keep = r * 1.9 * clamp(this.cfg.distance || 1, 1, 3);
       var vdx = d.x - this.px, vdy = d.y - this.py, vd = Math.hypot(vdx, vdy) || 1;
       var m = r * 2;
-      ro.x = clamp(this.px + vdx / vd * keep, m, Math.max(m, this.w - m));
-      ro.y = clamp(this.py + vdy / vd * keep, m, Math.max(m, this.h - m));
+      var vp = this.clearOf(clamp(this.px + vdx / vd * keep, m, Math.max(m, this.w - m)),
+        clamp(this.py + vdy / vd * keep, m, Math.max(m, this.h - m)), r, d.x, d.y);
+      ro.x = vp.x; ro.y = vp.y;
       ro.walk = false; ro.arrived = false; ro.goT = 0; ro.visit = true;
       return;
     }
     if (ro.pauseT <= 0) this.planRoam();
+  };
+
+  // Keep-out areas: the host hands over the rectangles of videos that are
+  // playing (viewport pixels), so she does not swim in front of the picture.
+  // She is pushed out of them, goals are moved to their rim, and in follow
+  // mode she waits there and watches the cursor.
+  Engine.prototype.setBlocks = function (rects) {
+    var out = [];
+    for (var i = 0; i < (rects || []).length && out.length < 8; i++) {
+      var q = rects[i];
+      if (q && isFinite(q.x) && isFinite(q.y) && q.w > 0 && q.h > 0) out.push({ x: +q.x, y: +q.y, w: +q.w, h: +q.h });
+    }
+    var had = this.blocks.length;
+    this.blocks = out;
+    if (out.length || had) this.wake();
+  };
+
+  // Is the point inside one of the keep-out areas (grown by `pad`)?
+  Engine.prototype.blocked = function (x, y, pad) {
+    for (var i = 0; i < this.blocks.length; i++) {
+      var b = this.blocks[i];
+      if (x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad) return true;
+    }
+    return false;
+  };
+
+  // The nearest point outside all keep-out areas (the point itself if it is outside).
+  // With a reference (where she is), the rim on her own side wins, so a goal in the middle
+  // of a video does not send her straight across the picture.
+  Engine.prototype.clearOf = function (x, y, pad, rx, ry) {
+    for (var pass = 0; pass < 3 && this.blocks.length; pass++) {
+      var moved = false;
+      for (var i = 0; i < this.blocks.length; i++) {
+        var b = this.blocks[i];
+        var l = b.x - pad, t = b.y - pad, rr = b.x + b.w + pad, bb = b.y + b.h + pad;
+        if (x <= l || x >= rr || y <= t || y >= bb) continue;
+        var dl = x - l, dr = rr - x, dt = y - t, db = bb - y, m = Math.min(dl, dr, dt, db);
+        if (rx !== undefined) {
+          var c = [[l, y], [rr, y], [x, t], [x, bb]], best = 1e9, k = 0;
+          for (var s = 0; s < 4; s++) {
+            var dd = Math.hypot(c[s][0] - rx, c[s][1] - ry);
+            if (dd < best) { best = dd; k = s; }
+          }
+          x = c[k][0]; y = c[k][1];
+        } else if (m === dl) x = l; else if (m === dr) x = rr; else if (m === dt) y = t; else y = bb;
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    return { x: clamp(x, 0, Math.max(0, this.w)), y: clamp(y, 0, Math.max(0, this.h)) };
   };
 
   // Page media (video/audio with sound) started or stopped — reported by
@@ -2943,6 +3016,7 @@
     var modelChanged = cfg.model !== undefined && cfg.model !== this.cfg.model;
     var wardrobeChanged = cfg.hat !== undefined || cfg.glasses !== undefined;
     var followChanged = cfg.follow !== undefined && !!cfg.follow !== !!this.cfg.follow;
+    var edgeChanged = cfg.edge !== undefined && !!cfg.edge !== !!this.cfg.edge;
     for (var k in cfg) if (cfg[k] !== undefined) this.cfg[k] = cfg[k];
     // Hidden with Esc, then turned off, re-dressed or Esc switched off: there
     // has to be a way back that doesn't involve a key that no longer works.
@@ -2951,6 +3025,8 @@
     if (followChanged) {
       // free roam on: first wander goal right away; off: back to the cursor
       if (this.cfg.follow) this.roam = null; else this.planRoam(true);
+    } else if (edgeChanged && this.roam && this.duck) {
+      this.planRoam(true);   // the new rule applies to her next goal right away
     }
     this.sound.on = !!this.cfg.sound;
     this.sound.vol = this.cfg.volume;

@@ -217,6 +217,7 @@ async function run() {
       return v && 'model' in v ? v : null;
     }, 'defaults in storage', 4000);
     assert.equal(all.escHide, true);
+    assert.equal(all.edge, false);
     assert.equal(all.randomOnStart, false);
     if (FIREFOX) {
       // BiDi lists it as about:blank, so count the tabs: blank start tab, this one, the welcome page.
@@ -232,9 +233,9 @@ async function run() {
     const src = fs.readFileSync(path.join(ROOT, 'src', 'background.js'), 'utf8');
     assert.ok(src.includes('prev[0] !== cur2[0] || prev[1] !== cur2[1]'));
     const opens = (prev, cur) => { const a = prev.split('.'), b = cur.split('.'); return a[0] !== b[0] || a[1] !== b[1]; };
-    assert.equal(opens('1.9.0', '1.10.0'), true);
-    assert.equal(opens('1.8.1', '1.10.0'), true);
-    assert.equal(opens('1.10.0', '1.10.1'), false);
+    assert.equal(opens('1.10.0', '1.11.0'), true);
+    assert.equal(opens('1.8.1', '1.11.0'), true);
+    assert.equal(opens('1.11.0', '1.11.1'), false);
   });
 
   // Keep today's gift from walking through the tests below; the gift group sets its own days.
@@ -951,6 +952,88 @@ async function run() {
     assert.equal((await gifts(page)).total, before.total);
   });
 
+  console.log('Keep-out areas');
+
+  // A playing video without a media file: a canvas stream, muted (autoplay rules), placed on the page or in the frame.
+  const PLAY_VIDEO = (box) => {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 36;
+    const g = c.getContext('2d');
+    g.fillStyle = '#c33'; g.fillRect(0, 0, 64, 36);
+    const v = document.createElement('video');
+    v.id = 'testVideo';
+    v.muted = true; v.playsInline = true;
+    v.style.cssText = `position:fixed;left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px;z-index:1`;
+    v.srcObject = c.captureStream(10);
+    document.body.appendChild(v);
+    setInterval(() => { g.fillStyle = '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'); g.fillRect(0, 0, 64, 36); }, 100);
+    return v.play().then(() => true);
+  };
+
+  await test('video: a playing video becomes a keep-out area, she waits at its rim, and it ends with the video', async () => {
+    const page = await open();
+    await settle(page);
+    assert.deepEqual((await state(page)).blocks, []);
+    const box = { x: 380, y: 260, w: 480, h: 270 };
+    await page.evaluate(PLAY_VIDEO, box);
+    const s = await until(async () => { const v = await state(page); return v.blocks.length === 1 ? v : null; }, 'the keep-out area', 4000);
+    assert.ok(Math.abs(s.blocks[0].x - box.x) < 2 && Math.abs(s.blocks[0].w - box.w) < 2 && Math.abs(s.blocks[0].h - box.h) < 2, JSON.stringify(s.blocks));
+    // the cursor goes right into the picture: she stays outside of it and keeps looking out for it
+    await page.mouse.move(box.x + box.w / 2, box.y + box.h / 2, { steps: 8 });
+    await sleep(2500);
+    for (let i = 0; i < 4; i++) {
+      const v = await state(page);
+      const inside = v.x > box.x + 4 && v.x < box.x + box.w - 4 && v.y > box.y + 4 && v.y < box.y + box.h - 4;
+      assert.ok(!inside, 'she swam into the video at ' + Math.round(v.x) + ',' + Math.round(v.y));
+      await sleep(300);
+    }
+    await page.evaluate(() => document.getElementById('testVideo').pause());
+    await until(async () => (await state(page)).blocks.length === 0, 'the area to end with the video', 4000);
+  });
+
+  await test('video: a muted video in a frame counts too, mapped to the page', async () => {
+    const page = await open();
+    await settle(page);
+    const frame = await until(async () => page.frames().find((f) => f.url().includes('frame.html')), 'frame');
+    await frame.evaluate(PLAY_VIDEO, { x: 0, y: 0, w: 280, h: 100 });
+    const s = await until(async () => { const v = await state(page); return v.blocks.length === 1 ? v : null; }, 'the area from the frame', 4000);
+    const fb = await page.evaluate(() => { const r = document.getElementById('frame').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    const b = s.blocks[0];
+    assert.ok(b.x >= fb.x - 1 && b.y >= fb.y - 1 && b.x + b.w <= fb.x + fb.w + 1 && b.y + b.h <= fb.y + fb.h + 1, JSON.stringify({ b, fb }));
+    assert.ok(b.w > 160 && b.h > 90, JSON.stringify(b));
+    await frame.evaluate(() => document.getElementById('testVideo').pause());
+    await until(async () => (await state(page)).blocks.length === 0, 'the frame video to end', 4000);
+  });
+
+  await test('video: a small clip (a thumbnail, an animated avatar) is no keep-out area', async () => {
+    const page = await open();
+    await settle(page);
+    await page.evaluate(PLAY_VIDEO, { x: 100, y: 100, w: 120, h: 70 });
+    await sleep(2500);
+    assert.deepEqual((await state(page)).blocks, []);
+  });
+
+  await test('edge: with "stays at the edge" her free-roam goals lie along the rim of the page', async () => {
+    const page = await open();
+    await duck(page, 'storageSet', 'sync', { follow: false, edge: true });
+    await until(async () => { const s = await state(page); return s.cfg.edge === true && s.cfg.follow === false ? s : null; }, 'the settings', 2000);
+    const s0 = await state(page);
+    const band = s0.r * 2 + s0.r * 1.2 + 2;
+    for (let i = 0; i < 25; i++) {
+      const g = await duck(page, 'plan');
+      const near = Math.min(g.x, g.y, s0.w - g.x, s0.h - g.y);
+      assert.ok(near <= band, `goal ${Math.round(g.x)},${Math.round(g.y)} is ${Math.round(near)} px from the rim (band ${Math.round(band)})`);
+    }
+    await duck(page, 'storageSet', 'sync', { edge: false });
+    await until(async () => (await state(page)).cfg.edge === false, 'edge off', 2000);
+    let inner = 0;
+    for (let i = 0; i < 40; i++) {
+      const g = await duck(page, 'plan');
+      if (Math.min(g.x, g.y, s0.w - g.x, s0.h - g.y) > band) inner++;
+    }
+    assert.ok(inner > 0, 'without the setting goals also lie in the middle');
+  });
+
   console.log('Popup');
 
   async function popupPage(setup) {
@@ -961,6 +1044,35 @@ async function run() {
     await until(() => p.evaluate(() => document.querySelectorAll('#gifts .g').length > 0), 'the shelf');
     return p;
   }
+
+  await test('popup: footer links open the site and the wishing pond in a new tab', async () => {
+    const p = await popupPage({ local: { gifts: { last: 'x', total: 5, counts: { pebble: 3 } }, stats: { pets: 0, pecks: 0 } } });
+    const links = await p.evaluate(() => ['linkSite', 'linkPond'].map((id) => {
+      const a = document.getElementById(id);
+      return { href: a.href, target: a.target, rel: a.rel, text: a.textContent };
+    }));
+    assert.ok(/^https:\/\/cursorduck\.com\/(de\/)?$/.test(links[0].href), links[0].href);
+    assert.ok(/^https:\/\/cursorduck\.com\/(de\/)?#pond$/.test(links[1].href), links[1].href);
+    for (const l of links) { assert.equal(l.target, '_blank'); assert.ok(l.rel.includes('noopener')); assert.ok(l.text.length > 0); }
+  });
+
+  await test('popup: a duckling gets a name, it is kept in the brood, and she keeps it', async () => {
+    const p = await popupPage({ sync: { ducklings: 3 }, local: { gifts: { last: 'x', total: 1, counts: { pebble: 1 } }, stats: { pets: 0, pecks: 0 }, brood: { v: 1, ages: [4, 9, 2, 0, 0, 0, 0, 0], fledged: 0 } } });
+    await until(() => p.evaluate(() => document.querySelectorAll('#brood input.nm').length === 3), 'three name fields');
+    await p.evaluate(() => document.querySelector('[data-sec="family"]').classList.remove('collapsed'));
+    const input = await p.$('#brood input.nm[data-slot="1"]');
+    await input.click();
+    await p.keyboard.type('  Pip   Pop ');
+    await p.keyboard.press('Tab');
+    const stored = await until(() => p.evaluate(() => new Promise((res) => chrome.storage.local.get({ brood: null }, (o) => res(o.brood && o.brood.names && o.brood.names[1] ? o.brood : null)))), 'the name in storage');
+    assert.equal(stored.names[1], 'Pip Pop');
+    assert.deepEqual(stored.ages.slice(0, 3), [4, 9, 2], 'the ages stay as they were');
+    // the popup shows it again after a reload of the family
+    await until(() => p.evaluate(() => document.querySelector('#brood input.nm[data-slot="1"]').value === 'Pip Pop'), 'the name in the field');
+    // too long: cut to the limit
+    const i2 = await p.$('#brood input.nm[data-slot="0"]');
+    assert.equal(await i2.evaluate((el) => el.maxLength), 14);
+  });
 
   await test('popup: shelf shows what she brought, the rest stays a mystery', async () => {
     const p = await popupPage({ local: { gifts: { last: 'x', total: 5, lastKind: 'coin', counts: { pebble: 3, shell: 1, coin: 1 } }, stats: { pets: 0, pecks: 0 } } });
@@ -2041,12 +2153,12 @@ async function run() {
       cards: ['f15h', 'f16h', 'f17h', 'f18h', 'f19h', 'f20h', 'f21h'].map((k) => (document.querySelector('[data-i18n="' + k + '"]') || {}).textContent),
       log: false
     }));
-    info.log = await until(() => page.evaluate(() => document.getElementById('timeline').textContent.includes('1.10.0')), 'the duck log', 3000);
+    info.log = await until(() => page.evaluate(() => document.getElementById('timeline').textContent.includes('1.11.0')), 'the duck log', 3000);
     assert.equal(info.ach, '76');
     assert.equal(info.tricks, '21');
     assert.ok(info.cards.every(Boolean), JSON.stringify(info.cards));
-    assert.ok(info.log, 'the duck log lists 1.10.0');
-    assert.ok(await page.evaluate(() => document.getElementById('timeline').textContent.includes('1.9.0')), 'and still 1.9.0');
+    assert.ok(info.log, 'the duck log lists 1.11.0');
+    assert.ok(await page.evaluate(() => document.getElementById('timeline').textContent.includes('1.10.0')), 'and still 1.10.0');
     // the hero's two ducklings: a fluffball, and a big sister who is nearly fledged
     assert.deepEqual(await page.evaluate(() => window.__duck.babies.map((b) => b.stage)), [0, 3]);
     // (the label follows the browser's language, the bird doesn't)
@@ -2217,6 +2329,19 @@ async function run() {
     await clean(page);
   });
 
+  await test('site: "keep to the edge" from the card takes her off the cursor, and back', async () => {
+    const page = await sitePage('/?lang=en');
+    await quiet(page);
+    assert.equal(await page.evaluate(() => window.__duck.cfg.edge), false);
+    await press(page, '#edgeBtn');
+    assert.deepEqual(await page.evaluate(() => [window.__duck.cfg.edge, window.__duck.cfg.follow]), [true, false]);
+    assert.equal(await text(page, '#edgeBtn'), '🪟 Back to the middle');
+    await press(page, '#edgeBtn');
+    assert.equal(await page.evaluate(() => window.__duck.cfg.edge), false);
+    assert.equal(await text(page, '#edgeBtn'), '🪟 Keep to the edge');
+    await clean(page);
+  });
+
   await test('site: one day later the fluffball has grown; another day and her sister flies off, an egg hatches', async () => {
     const page = await sitePage('/?lang=en');
     await quiet(page);
@@ -2276,12 +2401,12 @@ async function run() {
     }
   });
 
-  await test('site: a file that never arrives: no engine greys the buttons out, no data keeps eleven tricks', async () => {
+  await test('site: a file that never arrives: no engine greys the buttons out, no data keeps the tricks', async () => {
     let page = await sitePage('/?lang=en', { block: /\/src\/engine\.js/ });
     await sleep(400);
     assert.equal(await page.evaluate(() => typeof window.__duck), 'undefined');
     const dead = await page.evaluate(() => [...document.querySelectorAll('.feat .row button')].map((b) => [b.id || b.textContent.trim(), b.disabled]));
-    assert.equal(dead.length, 11);
+    assert.equal(dead.length, 12);
     assert.deepEqual(dead.filter((b) => b[1] !== (b[0] !== 'beatBtn')), [], 'all greyed out but the beat');
     assert.deepEqual([await text(page, '#streak'), await page.evaluate(() => document.querySelectorAll('#family .kid').length)], ['', 0], 'no counter without her');
     assert.equal(await shown(page, '.shelf, .tune'), 0, 'and no empty shelves');
@@ -2449,7 +2574,7 @@ async function run() {
       .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < 0 || r.right > innerWidth); })
       .map((e) => e.textContent.trim().slice(0, 24)), reach);
     assert.deepEqual(out, []);
-    assert.equal(await shown(page, '.feat .row button'), 11, 'with the groups open, every button is on the page');
+    assert.equal(await shown(page, '.feat .row button'), 12, 'with the groups open, every button is on the page');
     // the birds fit the narrow sky
     const sky = await page.evaluate(() => { const r = document.querySelector('[data-cursor-duck-sky]').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
     assert.ok(sky[0] <= 220 && sky[1] <= 150, 'a small layer: ' + sky);

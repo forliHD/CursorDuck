@@ -34,6 +34,7 @@ const DEFAULTS = {
   glasses: '',
   follow: true,           // aus = Freilauf: sie lebt auf der Seite statt dem Cursor zu folgen
   escHide: true,          // Esc near her: the family dives, Esc again brings them back
+  edge: false,            // free roam and naps stay near the page edges
   disabledHosts: []
 };
 

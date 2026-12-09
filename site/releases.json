@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.11.0",
+    "date": "2026-12-08",
+    "github": true,
+    "title": {
+      "en": "Staying off the video, names for the ducklings & a link home",
+      "de": "Aus dem Bild, Namen für die Küken & ein Link nach Hause"
+    },
+    "items": {
+      "en": [
+        "🎬 Out of the picture: She no longer swims in front of a video that is playing. She slips out of its way and waits at its edge, looking after your cursor. A small clip, a thumbnail or an animated avatar doesn't count.",
+        "🪟 Stays at the edge: A new setting in the popup keeps her free roaming and her naps near the edges of the page, out of the middle. It only matters when “Follows the cursor” is off.",
+        "🐣 Names for the ducklings: Give each duckling a name in the family section of the popup. The name stays with her until she is grown up and flies off into the world.",
+        "🔗 Links in the popup: The footer of the popup now links to cursorduck.com and straight to the wishing pond, where the ideas for updates like this one come from."
+      ],
+      "de": [
+        "🎬 Aus dem Bild: Sie schwimmt nicht mehr vor einem laufenden Video herum. Sie weicht ihm aus und wartet an seinem Rand, den Blick auf deinen Cursor. Ein kleiner Clip, ein Vorschaubild oder ein animierter Avatar zählt nicht.",
+        "🪟 Bleibt am Rand: Eine neue Einstellung im Popup hält ihren Freilauf und ihre Nickerchen nah an den Rändern der Seite, weg von der Mitte. Sie wirkt nur, wenn „Folgt dem Mauszeiger“ aus ist.",
+        "🐣 Namen für die Küken: Gib jedem Küken im Familienbereich des Popups einen Namen. Der Name bleibt bei ihm, bis es ausgewachsen in die Welt zieht.",
+        "🔗 Links im Popup: Am Ende des Popups führen jetzt Links zu cursorduck.com und direkt zum Wunschteich, wo die Ideen für Updates wie dieses herkommen."
+      ]
+    }
+  },
+  {
     "version": "1.10.0",
     "date": "2026-11-13",
     "github": true,

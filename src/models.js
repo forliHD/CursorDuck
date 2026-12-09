@@ -656,17 +656,43 @@
     return s;
   }
 
-  // { ages: [days together per slot], fledged }. Missing or broken slots get
-  // their starting age, so a brood from before 1.10.0 (none stored) or a
-  // damaged one never shows up as NaN.
+  // A duckling's name: one line of plain text, at most NAME_MAX characters.
+  // Anything else (control characters, runs of blanks, a half surrogate pair
+  // cut off at the end, a number, nothing) is tidied up or becomes "no name".
+  var NAME_MAX = 14;
+  function cleanName(s) {
+    if (typeof s !== 'string') return '';
+    s = s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, ' ').replace(/\s+/g, ' ').replace(/^ | $/g, '');
+    if (s.length > NAME_MAX) {
+      s = s.slice(0, NAME_MAX);
+      if (/[\ud800-\udbff]$/.test(s)) s = s.slice(0, -1);
+      s = s.replace(/ $/, '');
+    }
+    return s;
+  }
+
+  // { ages: [days together per slot], names: [one per slot, '' = none], fledged }.
+  // Missing or broken slots get their starting age, so a brood from before
+  // 1.10.0 (none stored) or a damaged one never shows up as NaN; a brood from
+  // before 1.11.0 has no names.
   function normBrood(brood) {
     var ages = brood && brood.ages && typeof brood.ages.length === 'number' ? brood.ages : [];
-    var out = { v: 1, ages: [], fledged: count(brood && brood.fledged) };
+    var names = brood && brood.names && typeof brood.names.length === 'number' ? brood.names : [];
+    var out = { v: 1, ages: [], names: [], fledged: count(brood && brood.fledged) };
     for (var i = 0; i < BROOD_MAX; i++) {
       var a = ages[i];
       out.ages.push(typeof a === 'number' && a >= 0 && a < 1e7 ? Math.min(Math.floor(a), GROWN_AT - 1) : BROOD_START[i]);
+      out.names.push(cleanName(names[i]));
     }
     return out;
+  }
+
+  // Gives the duckling in `slot` a name (or takes it away with ''). Returns the new
+  // brood; a slot that doesn't exist changes nothing.
+  function nameDuckling(brood, slot, name) {
+    var o = normBrood(brood);
+    if (typeof slot === 'number' && slot >= 0 && slot < BROOD_MAX && slot === Math.floor(slot)) o.names[slot] = cleanName(name);
+    return o;
   }
 
   // One more day together for the ducklings that are out, the first `n`
@@ -680,6 +706,7 @@
       o.ages[i] += 1;
       if (o.ages[i] >= GROWN_AT) {
         o.ages[i] = 0;
+        o.names[i] = '';   // the name goes into the world with her, the new hatchling starts without one
         o.fledged += 1;
         news.push({ slot: i, kind: 'fledge' });
       } else if (stageOf(o.ages[i]) !== before) {
@@ -750,6 +777,7 @@
     daysOf: daysOf, streakNow: streakNow, dayStats: dayStats,
     broodStages: BROOD_STAGES, grown: GROWN, grownAt: GROWN_AT,
     stageOf: stageOf, normBrood: normBrood, growBrood: growBrood,
+    nameDuckling: nameDuckling, cleanName: cleanName, nameMax: NAME_MAX,
     leavesInSeason: function (when) { return isAvailable(AUTUMN, when); },
     birdsInSeason: function (when) { return isAvailable(AUTUMN, when); }
   };
