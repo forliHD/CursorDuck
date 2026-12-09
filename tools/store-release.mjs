@@ -61,7 +61,7 @@ async function chrome() {
     await sleep(5000);
     state = (await http(`${base}:fetchStatus`, { headers: auth })).json.lastAsyncUploadState;
   }
-  if (state !== 'SUCCESS') throw new Error('chrome upload state ' + state + ' ' + JSON.stringify(up.json));
+  if (state !== 'SUCCESS' && state !== 'SUCCEEDED') throw new Error('chrome upload state ' + state + ' ' + JSON.stringify(up.json));
   log('chrome', 'uploaded ' + zip);
   if (!publish) return;
   const p = await http(`${base}:publish`, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: '{}' });
@@ -76,7 +76,7 @@ async function edge() {
   const base = `https://api.addons.microsoftedge.microsoft.com/v1/products/${id}`;
   const poll = async (url) => {
     for (let i = 0; i < 60; i++) {
-      const r = await http(url, { headers: h });
+      const r = await http(url, { headers: h }, [200, 202]);
       if (r.json.status && r.json.status !== 'InProgress') return r.json;
       await sleep(5000);
     }
