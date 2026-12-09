@@ -1,0 +1,56 @@
+# Manual store release. Never runs on push. The job waits for approval on the
+# "store-release" environment (Settings -> Environments -> required reviewers),
+# which is also where the store credentials live.
+name: Store release
+
+on:
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: "Stores (comma separated: chrome,edge,firefox)"
+        default: "chrome,edge,firefox"
+      dry_run:
+        description: "Dry run: build and check credentials, upload nothing"
+        type: boolean
+        default: true
+      publish:
+        description: "Submit for review after upload (off = upload only)"
+        type: boolean
+        default: true
+      note:
+        description: "Release note (English) for Edge and Firefox"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: store-release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/unit.mjs
+      - run: python3 tools/build.py
+      - name: Release
+        env:
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID || '613cecc2-5ed9-412b-8be6-03ff1d0350a5' }}
+          CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID || 'hohfcnokdpmjggmicebcjalgjcfpfblg' }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          AMO_ADDON_SLUG: ${{ vars.AMO_ADDON_SLUG }}
+          STORES: ${{ inputs.stores }}
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+          PUB: ${{ inputs.publish && '' || '--no-publish' }}
+          NOTE: ${{ inputs.note }}
+        run: node tools/store-release.mjs --stores "$STORES" $DRY $PUB --note "$NOTE"
