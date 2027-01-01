@@ -2556,6 +2556,20 @@ async function run() {
     }
   });
 
+  await test('site: the copyright line ends in the current year on every page', async () => {
+    for (const pathname of ['/', '/de/', '/privacy.html', '/imprint.html', '/404.html']) {
+      const page = await sitePage(pathname);
+      const { year, lines } = await page.evaluate(() => ({
+        year: new Date().getFullYear(),
+        lines: document.body.textContent.match(/© 2026[–0-9]*/g)
+      }));
+      const want = year > 2026 ? '© 2026–' + year : '© 2026';
+      assert.deepEqual(lines, lines.map(() => want), pathname);
+      assert.equal(lines.length, pathname === '/imprint.html' ? 3 : 1, pathname);
+      await close(page);
+    }
+  });
+
   await test('site: on a phone nothing sticks out sideways and every new button is within reach', async () => {
     const page = await sitePage('/?lang=en', { viewport: PHONE });
     await quiet(page);

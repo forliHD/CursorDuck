@@ -786,6 +786,12 @@
     if (releases.length > 1) box.appendChild(older);
   }
 
+  // ── The copyright line runs from the first year to the current one ──
+  function renderYear() {
+    var year = new Date().getFullYear();
+    $$('.year-to').forEach(function (e) { e.textContent = year > 2026 ? '–' + year : ''; });
+  }
+
   // ── Numbers from the build (data.js) ──────────────────────────
   function renderStats() {
     var m = $('#statModels');
@@ -1116,6 +1122,7 @@
     applyLang(lang);
     syncUrl();   // the address names the language on screen, / or /de/
     renderStats();
+    renderYear();
     loadReleases();
     var lb = $('#langBtn');
     if (lb) lb.onclick = function () { var next = lang === 'de' ? 'en' : 'de'; store('cd-lang', next); applyLang(next); syncUrl(); };
